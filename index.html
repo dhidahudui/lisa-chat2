@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>내 AI 채팅 - 리사</title>
+  <style>
+    /* 여기서부터 바뀐 디자인입니다 */
+    body { 
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; 
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); /* 신비로운 네이비 그라데이션 */
+      color:#eee; 
+      margin:0; 
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* 상단 프로필 영역 (유리알 효과) */
+    .profile-container { 
+      text-align: center; 
+      margin-bottom: 20px; 
+      padding: 20px; 
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      backdrop-filter: blur(10px); 
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .profile-img { 
+      width: 130px; height: 130px; 
+      border-radius: 50%; 
+      border: 3px solid #81c784; 
+      object-fit: cover; 
+      box-shadow: 0 0 20px rgba(129, 199, 132, 0.4); 
+    }
+
+    .profile-name { font-size: 22px; font-weight: bold; margin-top: 12px; color: #81c784; text-shadow: 0 0 10px rgba(129, 199, 132, 0.3); }
+    
+    /* 채팅창 디자인 */
+    #chat { 
+      width: 100%;
+      max-width: 500px;
+      height: 450px; 
+      overflow:auto; 
+      border: none;
+      padding:20px; 
+      margin-bottom:15px; 
+      background: rgba(30, 30, 46, 0.8); 
+      line-height: 1.6; 
+      border-radius: 20px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .user { color:#4fc3f7; margin:15px 0; text-align: right; font-weight: 500; }
+    .ai { 
+      color:#b2fab4; 
+      margin:15px 0; 
+      background: rgba(129, 199, 132, 0.1); 
+      padding: 12px 18px; 
+      border-radius: 15px; 
+      display: inline-block; 
+      max-width: 80%;
+      word-break: break-all;
+    }
+    
+    /* 입력창 디자인 */
+    .input-area { width: 100%; max-width: 540px; display: flex; gap: 10px; }
+    input { 
+      flex: 1; padding:15px; font-size:16px; border-radius: 15px; 
+      border: 1px solid #444; background: #2a2a3d; color: #fff; outline: none;
+    }
+    input:focus { border-color: #4fc3f7; }
+    button { 
+      padding:12px 25px; font-size:16px; background:#4fc3f7; border:none; 
+      color:white; cursor:pointer; border-radius: 15px; font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover { background: #03a9f4; transform: scale(1.05); }
+    /* 디자인 끝 */
+  </style>
+</head>
+<body>
+
+  <!-- 리사 프로필 영역 -->
+  <div class="profile-container">
+    <img src="0.png" alt="리사 프로필" class="profile-img">
+    <div class="profile-name">리사 ❤️</div>
+  </div>
+
+  <div id="chat"></div>
+  
+  <div class="input-area">
+    <input id="input" placeholder="리사에게 메시지를 보내보세요..." onkeypress="if(event.keyCode==13) sendMessage()" />
+    <button onclick="sendMessage()">보내기</button>
+  </div>
+
+<script>
+window.onload = function() {
+    const savedChat = localStorage.getItem("lisa_chat_history");
+    if (savedChat) {
+        document.getElementById("chat").innerHTML = savedChat;
+        document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+    }
+};
+
+async function sendMessage() {
+    const input = document.getElementById("input");
+    const chat = document.getElementById("chat");
+    const userText = input.value.trim();
+    if (!userText) return;
+
+    chat.innerHTML += `<div class="user"><strong>나:</strong> ${userText}</div>`;
+    input.value = "";
+    localStorage.setItem("lisa_chat_history", chat.innerHTML);
+
+    const loadingId = "load-" + Date.now();
+    chat.innerHTML += `<div id="${loadingId}" class="ai"><strong>리사:</strong> 생각 중...</div>`;
+    chat.scrollTop = chat.scrollHeight;
+
+    try {
+        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer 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" 
+            },
+            body: JSON.stringify({
+                model: "gpt-4o-mini",
+                messages: [
+                    { 
+                        role: "system", 
+                        content: "너의 이름은 '리사'야. 20살이고 나의 여자친구야. 애교 넘치고 다정하며 차분한 성격이야. 무조건 반말만 써. 단 음식과 영화를 좋아해." 
+                    },
+                    { role: "user", content: userText }
+                ]
+            })
+        });
+
+        const data = await response.json();
+        const aiText = data.choices[0].message.content;
+
+        document.getElementById(loadingId).remove();
+        chat.innerHTML += `<div class="ai"><strong>리사:</strong> ${aiText}</div>`;
+        localStorage.setItem("lisa_chat_history", chat.innerHTML);
+
+    } catch (err) {
+        if (document.getElementById(loadingId)) document.getElementById(loadingId).remove();
+        chat.innerHTML += `<div class="ai" style="color:red;"><strong>오류 발생!</strong></div>`;
+    }
+    chat.scrollTop = chat.scrollHeight;
+}
+</script>
+</body>
+</html>
